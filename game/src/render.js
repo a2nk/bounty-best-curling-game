@@ -110,8 +110,9 @@ export function createRenderer(canvas) {
       ctx.beginPath();
       ctx.moveTo(rock.trail[0].x, rock.trail[0].y);
       for (let i = 1; i < rock.trail.length; i += 1) ctx.lineTo(rock.trail[i].x, rock.trail[i].y);
-      ctx.strokeStyle = 'rgba(255,255,247,.34)'; ctx.lineWidth = 19; ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,250,.48)'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.strokeStyle = 'rgba(52,126,147,.34)'; ctx.lineWidth = 34; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,248,.86)'; ctx.lineWidth = 21; ctx.stroke();
+      ctx.strokeStyle = 'rgba(94,163,178,.62)'; ctx.lineWidth = 3; ctx.stroke();
       ctx.restore();
       for (let i = 0; i < rock.trail.length; i += 1) {
         const point = rock.trail[i];
@@ -149,10 +150,13 @@ export function createRenderer(canvas) {
     text(String(match.scores.cpu), 359, 286, 30, TEAM.cpu.color, 760, 'right');
     line(54, 303, 364, 303, '#c6d6d0', 1);
     text('END-BY-END', 56, 329, 10, '#6d8887', 750, 'left', 1.6);
-    text('1   2   3   4   5   6', 56, 353, 11, '#668084', 650);
+    const columnX = (i) => 105 + i * 45;
+    for (let i = 0; i < END_COUNT; i += 1) text(String(i + 1), columnX(i), 353, 10, '#668084', 650, 'center');
+    text('AANX', 56, 378, 8, TEAM.player.color, 750, 'left', 0.5);
+    text('NORTH', 56, 398, 8, TEAM.cpu.color, 750, 'left', 0.5);
     const values = Array.from({ length: END_COUNT }, (_, i) => match.ends.find((e) => e.end === i + 1));
     for (let i = 0; i < values.length; i += 1) {
-      const x = 70 + i * 49;
+      const x = columnX(i);
       if (values[i]) {
         text(values[i].player ? String(values[i].player) : '·', x, 377, 15, TEAM.player.color, 750, 'center');
         text(values[i].cpu ? String(values[i].cpu) : '·', x, 397, 15, TEAM.cpu.color, 750, 'center');
@@ -279,14 +283,22 @@ export function createRenderer(canvas) {
   function drawBrush(match, inputState, now) {
     const rock = match.rocks.find((r) => r.team === 'player' && r.moving);
     if (!rock || !(inputState?.sweepHeld || match.sweeping)) return;
-    for (let i = 0; i < 7; i += 1) {
-      const offset = (i - 3) * 4;
-      ctx.beginPath(); ctx.moveTo(rock.x - 12 + offset, rock.y + 19); ctx.lineTo(rock.x + 10 + offset, rock.y + 43);
-      ctx.strokeStyle = `rgba(252,252,238,${0.18 + Math.sin(now / 30 + i) * 0.12})`; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i += 1) {
+      const offset = (i - 4) * 5;
+      ctx.beginPath();
+      ctx.moveTo(rock.x - 20 + offset * 0.35, rock.y + 24);
+      ctx.lineTo(rock.x + 19 + offset * 0.35, rock.y + 58);
+      ctx.strokeStyle = i % 2 ? `rgba(255,255,246,${0.72 + Math.sin(now / 28 + i) * 0.12})` : 'rgba(55,130,148,.65)';
+      ctx.lineWidth = i % 2 ? 3.2 : 2.4;
+      ctx.stroke();
     }
-    ctx.beginPath(); ctx.ellipse(rock.x, rock.y + 31, 27, 38, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = '#e5b35d'; ctx.lineWidth = 2; ctx.stroke();
-    text('SWEEP!', rock.x, rock.y + 68, 11, '#a85a40', 850, 'center', 1.5);
+    ctx.beginPath(); ctx.ellipse(rock.x, rock.y + 42, 34, 48, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(211,154,69,.9)'; ctx.lineWidth = 3; ctx.stroke();
+    rounded(rock.x - 46, rock.y + 69, 92, 23, 11, '#f4f0e5', '#d39a45');
+    text('SWEEPING', rock.x, rock.y + 85, 9, '#8e4936', 850, 'center', 1.2);
+    ctx.restore();
   }
   function drawEndsTable(match) {
     rounded(1040, 144, 370, 516, 22, '#f4f0e5', '#b6c8bc');
@@ -354,22 +366,13 @@ export function createRenderer(canvas) {
     ctx.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
     drawBackground(); drawRink();
     for (const rock of match.rocks) drawRock(rock, now);
-    drawAim(match, now); drawBrush(match, inputState, now);
+    drawAim(match, now);
     drawScoreboard(match); drawTurn(match); drawStatus(match);
     if (match.phase === 'gameover') drawEndsTable(match);
     else drawControlRail(match, inputState, muted);
     drawBottomButtons(match);
     if (match.paused || match.phase === 'help' || match.phase === 'title' || match.phase === 'endResult' || match.phase === 'gameover') drawOverlay(match);
-    if ((inputState?.sweepHeld || match.sweeping) && match.phase === 'moving') {
-      const rock = match.rocks.find((r) => r.team === 'player' && r.moving);
-      if (rock) {
-        for (let i = 0; i < 5; i += 1) {
-          ctx.beginPath(); ctx.moveTo(rock.x - 14 + i * 6, rock.y + 20); ctx.lineTo(rock.x - 8 + i * 6, rock.y + 45);
-          ctx.strokeStyle = `rgba(255,255,248,${0.36 + Math.sin(now / 34 + i) * 0.18})`; ctx.lineWidth = 3; ctx.stroke();
-        }
-        text('SWEEP!', rock.x, rock.y + 65, 11, '#9e533d', 850, 'center', 1);
-      }
-    }
+    drawBrush(match, inputState, now);
   }
   resize(); window.addEventListener('resize', resize);
   return { draw };

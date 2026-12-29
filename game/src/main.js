@@ -51,7 +51,7 @@ function frame(now) {
   inputState = input.update(dt);
   if (shotScene === 'sweep') inputState.sweepHeld = true;
   processActions(inputState);
-  const collisions = updateMatch(match, dt, inputState.sweepHeld);
+  const collisions = shotScene === 'sweep' ? [] : updateMatch(match, dt, inputState.sweepHeld);
   if (collisions.length && collisionCooldown <= 0) {
     audio.collision(); collisionCooldown = 0.13;
   }
